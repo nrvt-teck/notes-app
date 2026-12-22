@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Notes</title>
+<meta name="theme-color" content="#faf9f7">
+<meta name="description" content="Notes that live only on this device.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Notes">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --bg:#faf9f7;--surface:#ffffff;--text:#17181c;--muted:#71757d;--line:#e7e4de;--chip:#f1efeb;
+  --accent:#2f6fed;--accent-ink:#ffffff;--danger:#c0362c;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#0f1114;--surface:#171a1f;--text:#eceef2;--muted:#9aa0a9;--line:#262b33;--chip:#1e232a;
+  --accent:#6f9bff;--accent-ink:#0b0d10;--danger:#ff7a70;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased;
+  overscroll-behavior-y:contain;-webkit-tap-highlight-color:transparent}
+#app{position:relative;height:100dvh;overflow:hidden}
+.view{position:absolute;inset:0;display:flex;flex-direction:column}
+.view[hidden]{display:none}
+.topbar{flex:none;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 6px}
+.topbar-row{display:flex;align-items:center;gap:8px}
+h1{font-size:22px;line-height:1.2;margin:0;font-weight:650;letter-spacing:-.01em;flex:1;min-width:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.btn{min-height:44px;min-width:44px;padding:0 12px;border-radius:12px;display:inline-flex;
+  align-items:center;justify-content:center;gap:6px;background:var(--chip);font-size:15px;font-weight:550}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:none;padding:0 8px}
+.btn.icon{width:44px;padding:0;font-size:17px}
+.btn.on{color:var(--accent)}
+.btn.danger{color:var(--danger)}
+.searchwrap{padding:2px 12px 6px}
+.search{width:100%;height:42px;padding:0 12px;border-radius:12px;border:1px solid var(--line);
+  background:var(--surface);-webkit-appearance:none;appearance:none;font-size:16px}
+.search::-webkit-search-cancel-button{-webkit-appearance:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:2px 12px 8px}
+.chip{min-height:32px;padding:0 11px;border-radius:999px;background:var(--chip);font-size:13px;
+  display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
+.chip.sel{background:var(--accent);color:var(--accent-ink)}
+.chip .x{font-size:15px;line-height:1;opacity:.7;padding:0 2px}
+.scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding-bottom:calc(env(safe-area-inset-bottom,0px) + 28px)}
+ul.notes{list-style:none;margin:0;padding:0 12px}
+li.note{display:flex;flex-direction:column;gap:3px;padding:12px;margin:0 0 8px;border-radius:14px;
+  background:var(--surface);border:1px solid var(--line);min-height:64px}
+li.note.pinned{border-left:3px solid var(--accent);padding-left:10px}
+.note-title{font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.note-snip{font-size:14px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:pre-wrap}
+.note-meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-top:2px}
+.note-tags{display:flex;gap:5px;flex-wrap:wrap}
+.tag{font-size:11.5px;padding:1px 8px;border-radius:999px;background:var(--chip);color:var(--muted)}
+.empty{padding:40px 24px;text-align:center;color:var(--muted);font-size:15px;margin:0}
+.editor-body{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 12px}
+.title-input{width:100%;border:0;background:none;outline:none;font-size:20px;font-weight:650;
+  padding:4px 0 2px;letter-spacing:-.01em}
+.body-input{flex:1;min-height:0;width:100%;border:0;background:none;outline:none;resize:none;
+  font-size:16px;line-height:1.55;padding:8px 0 16px}
+.title-input::placeholder,.body-input::placeholder{color:var(--muted);opacity:.75}
+.tagform{display:flex;gap:6px;padding:0 12px 8px;flex:none}
+.taginput{flex:1;min-width:0;height:36px;padding:0 11px;border-radius:999px;border:1px solid var(--line);
+  background:var(--surface);font-size:14px;-webkit-appearance:none;appearance:none}
+.savebar{flex:none;padding:4px 14px calc(env(safe-area-inset-bottom,0px) + 8px);
+  font-size:12px;color:var(--muted)}
+.trash-item{display:flex;align-items:center;gap:8px;padding:12px;margin:0 0 8px;border-radius:14px;
+  background:var(--surface);border:1px solid var(--line)}
+.trash-item .grow{flex:1;min-width:0}
+.trash-item .note-title{font-size:15px}
+.small-btn{min-height:36px;padding:0 10px;border-radius:10px;background:var(--chip);font-size:13px}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);
+  display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;
+  background:#1d2128;color:#f4f5f7;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.22);
+  transform:translateY(140%);transition:transform .22s ease;z-index:40;pointer-events:none}
+#toast.show{transform:translateY(0);pointer-events:auto}
+#toast .msg{flex:1;min-width:0}
+#toast .act{font-weight:650;color:#8fb3ff;min-height:32px;padding:0 6px}
+#sheet{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;
+  background:rgba(10,12,16,.42)}
+#sheet[hidden]{display:none}
+.sheet-card{width:100%;background:var(--surface);border-radius:18px 18px 0 0;
+  padding:8px 12px calc(env(safe-area-inset-bottom,0px) + 12px)}
+.sheet-item{display:flex;align-items:center;width:100%;min-height:52px;padding:0 8px;
+  border-radius:12px;font-size:16px;text-align:left}
+.sheet-item:active{background:var(--chip)}
+.sheet-title{font-size:13px;color:var(--muted);padding:10px 8px 4px}
+@media (min-width:520px){#app{max-width:520px;margin:0 auto;border-left:1px solid var(--line);
+  border-right:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <section id="listView" class="view">
+    <header class="topbar">
+      <div class="topbar-row">
+        <h1>Notes</h1>
+        <button class="btn icon" id="menuBtn" aria-label="More">⋯</button>
+        <button class="btn icon" id="themeBtn" aria-label="Theme">◐</button>
+        <button class="btn icon" id="trashBtn" aria-label="Trash">🗑</button>
+        <button class="btn primary" id="newBtn">+ New</button>
+      </div>
+    </header>
+    <div class="searchwrap">
+      <input id="search" class="search" type="search" placeholder="Search notes" autocomplete="off" enterkeyhint="search">
+    </div>
+    <div class="chips" id="tagbar"></div>
+    <main class="scroll">
+      <ul class="notes" id="noteList"></ul>
+      <p class="empty" id="emptyState" hidden></p>
+    </main>
+  </section>
+
+  <section id="editorView" class="view" hidden>
+    <header class="topbar">
+      <div class="topbar-row">
+        <button class="btn ghost" id="backBtn" aria-label="Back to notes">‹ Back</button>
+        <span style="flex:1"></span>
+        <button class="btn icon" id="pinBtn" aria-label="Pin note" aria-pressed="false">📌</button>
+        <button class="btn icon" id="trashNoteBtn" aria-label="Move to trash">🗑</button>
+      </div>
+    </header>
+    <div class="editor-body">
+      <input id="titleInput" class="title-input" placeholder="Title" autocomplete="off" enterkeyhint="next">
+      <div class="chips" id="editorTags" style="padding-left:0;padding-right:0"></div>
+      <textarea id="bodyInput" class="body-input" placeholder="Write something…" spellcheck="true"></textarea>
+    </div>
+    <form class="tagform" id="tagForm">
+      <input id="tagInput" class="taginput" placeholder="Add a tag" maxlength="24" autocomplete="off" enterkeyhint="done">
+      <button class="btn" type="submit" style="min-height:36px;font-size:14px">Add</button>
+    </form>
+    <div class="savebar" id="saveState">Saved on this device</div>
+  </section>
+
+  <section id="trashView" class="view" hidden>
+    <header class="topbar">
+      <div class="topbar-row">
+        <button class="btn ghost" id="trashBack" aria-label="Back to notes">‹ Back</button>
+        <h1 style="font-size:19px;text-align:center">Trash</h1>
+        <button class="btn ghost" id="emptyTrashBtn" style="font-size:14px;color:var(--danger)">Empty</button>
+      </div>
+    </header>
+    <main class="scroll">
+      <ul class="notes" id="trashList"></ul>
+      <p class="empty" id="trashEmpty" hidden>Trash is empty.</p>
+    </main>
+  </section>
+
+  <div id="toast" role="status" aria-live="polite">
+    <span class="msg" id="toastMsg"></span>
+    <button class="act" id="toastAct" hidden></button>
+  </div>
+
+  <div id="sheet" hidden>
+    <div class="sheet-card" role="dialog" aria-label="More">
+      <div class="sheet-title">Backup</div>
+      <button class="sheet-item" id="exportBtn">Export backup file</button>
+      <button class="sheet-item" id="importBtn">Import backup file</button>
+      <div class="sheet-title">App</div>
+      <button class="sheet-item" id="installBtn" hidden>Install on this phone</button>
+      <button class="sheet-item" id="closeSheet">Close</button>
+    </div>
+  </div>
+
+  <input type="file" id="importInput" accept="application/json,.json" hidden>
+</div>
+<script>
+(function(){
+'use strict';
+var STORE='notes.v1';
+var state={notes:[],theme:'auto',query:'',tag:null};
+var editingId=null,saveTimer=null,deferredInstall=null,toastTimer=null,toastAction=null;
+function $(s){return document.querySelector(s);}
+
+function uid(){return 'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function normalizeNote(n){
+  n=n||{};
+  return {
+    id:String(n.id||uid()),
+    title:typeof n.title==='string'?n.title:'',
+    body:typeof n.body==='string'?n.body:'',
+    tags:Array.isArray(n.tags)?n.tags.filter(function(t){return typeof t==='string'&&t.trim();})
+      .map(function(t){return t.trim().slice(0,24);}):[],
+    pinned:!!n.pinned,
+    createdAt:Number(n.createdAt)||Date.now(),
+    updatedAt:Number(n.updatedAt)||Number(n.createdAt)||Date.now(),
+    deletedAt:n.deletedAt?Number(n.deletedAt):null
+  };
+}
+function load(){
+  try{
+    var raw=localStorage.getItem(STORE);
+    if(!raw) return;
+    var d=JSON.parse(raw);
+    if(d&&Array.isArray(d.notes)) state.notes=d.notes.map(normalizeNote);
+    if(d&&['auto','light','dark'].indexOf(d.theme)>=0) state.theme=d.theme;
+  }catch(e){ if(window.console) console.warn('load failed',e); }
+}
+function setSaveState(t){ var el=$('#saveState'); if(el&&editingId) el.textContent=t; }
+function persist(){
+  if(saveTimer) clearTimeout(saveTimer);
+  setSaveState('Saving…');
+  saveTimer=setTimeout(flush,150);
+}
+function flush(){
+  if(saveTimer){clearTimeout(saveTimer);saveTimer=null;}
+  try{
+    localStorage.setItem(STORE,JSON.stringify({version:1,theme:state.theme,notes:state.notes}));
+    setSaveState('Saved on this device');
+  }catch(e){
+    setSaveState('Not saved');
+    toast('Could not save. Phone storage may be full.');
+  }
+}
+
+/* theme */
+var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
+function resolveTheme(){ return state.theme==='auto' ? ((mq&&mq.matches)?'dark':'light') : state.theme; }
+function applyTheme(){
+  var t=resolveTheme();
+  document.documentElement.setAttribute('data-theme',t);
+  var meta=document.querySelector('meta[name="theme-color"]');
+  if(meta) meta.setAttribute('content', t==='dark'?'#0f1114':'#faf9f7');
+  var b=$('#themeBtn');
+  if(b){ b.textContent = state.theme==='auto'?'◐':(state.theme==='dark'?'☾':'☀');
+    b.setAttribute('aria-label','Theme: '+state.theme); b.title='Theme: '+state.theme; }
+}
+if(mq&&mq.addEventListener) mq.addEventListener('change',function(){ if(state.theme==='auto') applyTheme(); });
+
+/* helpers */
+function activeNotes(){ return state.notes.filter(function(n){return !n.deletedAt;}); }
+function deletedNotes(){ return state.notes.filter(function(n){return !!n.deletedAt;})
+  .sort(function(a,b){return b.deletedAt-a.deletedAt;}); }
+function allTags(){
+  var set={}; activeNotes().forEach(function(n){ n.tags.forEach(function(t){ set[t]=1; }); });
+  return Object.keys(set).sort(function(a,b){return a.localeCompare(b);});
+}
+function noteTitle(n){
+  var t=(n.title||'').trim(); if(t) return t;
+  var line=(n.body||'').trim().split('\n')[0]||'';
+  return line.slice(0,80)||'Untitled';
+}
+function noteSnippet(n){
+  var body=(n.body||'').replace(/\s+/g,' ').trim();
+  var title=(n.title||'').trim();
+  if(!title) return '';
+  return body.slice(0,140);
+}
+function fmtDate(ts){
+  var d=new Date(ts),now=new Date(),diff=(now-d)/1000;
+  if(diff<60) return 'Just now';
+  if(diff<3600) return Math.floor(diff/60)+' min ago';
+  if(d.toDateString()===now.toDateString())
+    return d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+  var y=new Date(now.getTime()); y.setDate(now.getDate()-1);
+  if(d.toDateString()===y.toDateString()) return 'Yesterday';
+  return d.toLocaleDateString([], {day:'numeric',month:'short'});
+}
+function visibleNotes(){
+  var q=(state.query||'').trim().toLowerCase();
+  var list=activeNotes();
+  if(state.tag){ var tag=state.tag.toLowerCase();
+    list=list.filter(function(n){ return n.tags.some(function(t){return t.toLowerCase()===tag;}); }); }
+  if(q){ list=list.filter(function(n){
+    return ((n.title||'')+' '+(n.body||'')+' '+(n.tags||[]).join(' ')).toLowerCase().indexOf(q)>=0; }); }
+  return list.sort(function(a,b){
+    return (b.pinned?1:0)-(a.pinned?1:0) || b.updatedAt-a.updatedAt; });
+}
+
+/* views */
+function showView(name){
+  ['listView','editorView','trashView'].forEach(function(id){
+    var el=$('#'+id); if(el) el.hidden = (id!==name);
+  });
+  if(name==='listView'){ editingId=null; }
+}
+
+/* toast */
+function toast(msg,actionLabel,action){
+  var t=$('#toast');
+  $('#toastMsg').textContent=msg;
+  var act=$('#toastAct');
+  if(actionLabel&&action){ act.hidden=false; act.textContent=actionLabel; toastAction=action; }
+  else { act.hidden=true; toastAction=null; }
+  t.classList.add('show');
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ t.classList.remove('show'); toastAction=null; },4200);
+}
+$('#toastAct').addEventListener('click',function(){
+  if(toastAction){ var fn=toastAction; toastAction=null; $('#toast').classList.remove('show'); fn(); }
+});
+
+/* list */
+function renderTagBar(){
+  var bar=$('#tagbar'); bar.textContent='';
+  var tags=allTags();
+  if(tags.length===0){ bar.hidden=true; return; }
+  bar.hidden=false;
+  var all=document.createElement('button');
+  all.className='chip'+(state.tag?'':' sel'); all.textContent='All';
+  all.addEventListener('click',function(){ state.tag=null; render(); });
+  bar.appendChild(all);
+  tags.forEach(function(t){
+    var c=document.createElement('button');
+    c.className='chip'+(state.tag&&state.tag.toLowerCase()===t.toLowerCase()?' sel':'');
+    c.textContent=t;
+    c.addEventListener('click',function(){ state.tag=(state.tag===t)?null:t; render(); });
+    bar.appendChild(c);
+  });
+}
+function renderList(){
+  var listEl=$('#noteList'); listEl.textContent='';
+  var notes=visibleNotes();
+  var empty=$('#emptyState');
+  if(notes.length===0){
+    empty.hidden=false;
+    empty.textContent=(state.query||state.tag)
+      ? 'No notes match.'
+      : 'No notes yet. Tap + New to write your first one.';
+  } else empty.hidden=true;
+  var frag=document.createDocumentFragment();
+  notes.forEach(function(n){
+    var li=document.createElement('li');
+    li.className='note'+(n.pinned?' pinned':'');
+    li.dataset.id=n.id;
+    var t=document.createElement('div'); t.className='note-title'; t.textContent=noteTitle(n);
+    li.appendChild(t);
+    var sn=noteSnippet(n);
+    if(sn){ var s=document.createElement('div'); s.className='note-snip'; s.textContent=sn; li.appendChild(s); }
+    var meta=document.createElement('div'); meta.className='note-meta';
+    var d=document.createElement('span'); d.textContent=fmtDate(n.updatedAt); meta.appendChild(d);
+    if(n.pinned){ var p=document.createElement('span'); p.textContent='Pinned'; meta.appendChild(p); }
+    if(n.tags.length){
+      var tw=document.createElement('div'); tw.className='note-tags';
+      n.tags.slice(0,4).forEach(function(tg){ var e=document.createElement('span'); e.className='tag'; e.textContent=tg; tw.appendChild(e); });
+      meta.appendChild(tw);
+    }
+    li.appendChild(meta);
+    frag.appendChild(li);
+  });
+  listEl.appendChild(frag);
+}
+function render(){ renderTagBar(); renderList(); }
+
+$('#noteList').addEventListener('click',function(e){
+  var li=e.target.closest('li.note'); if(!li) return;
+  openEditor(li.dataset.id);
+});
+
+/* editor */
+function current(){ if(!editingId) return null;
+  return state.notes.filter(function(n){return n.id===editingId;})[0]||null; }
+function renderEditorTags(){
+  var n=current(); var wrap=$('#editorTags'); wrap.textContent='';
+  if(!n) return;
+  if(n.tags.length===0){
+    var hint=document.createElement('span');
+    hint.style.cssText='font-size:12.5px;color:var(--muted);padding:6px 0';
+    hint.textContent='No tags yet';
+    wrap.appendChild(hint);
+    return;
+  }
+  n.tags.forEach(function(t){
+    var c=document.createElement('span'); c.className='chip'; c.style.color='var(--text)';
+    var label=document.createElement('span'); label.textContent=t; c.appendChild(label);
+    var x=document.createElement('button'); x.className='x'; x.textContent='×';
+    x.setAttribute('aria-label','Remove tag '+t);
+    x.addEventListener('click',function(){
+      var nn=current(); if(!nn) return;
+      nn.tags=nn.tags.filter(function(v){return v!==t;}); nn.updatedAt=Date.now();
+      persist(); renderEditorTags();
+    });
+    c.appendChild(x); wrap.appendChild(c);
+  });
+}
+function openEditor(id){
+  var n=state.notes.filter(function(x){return x.id===id;})[0]; if(!n) return;
+  editingId=id;
+  $('#titleInput').value=n.title;
+  $('#bodyInput').value=n.body;
+  var pin=$('#pinBtn');
+  pin.classList.toggle('on',!!n.pinned);
+  pin.setAttribute('aria-pressed',n.pinned?'true':'false');
+  pin.textContent=n.pinned?'📌':'📍';
+  renderEditorTags();
+  $('#tagInput').value='';
+  showView('editorView');
+  editingId=id;
+  setSaveState('Saved on this device');
+  $('#editorView').scrollTop=0;
+}
+function closeEditor(){
+  flush();
+  showView('listView');
+  render();
+}
+function touch(){
+  var n=current(); if(!n) return;
+  n.updatedAt=Date.now();
+  persist();
+}
+$('#titleInput').addEventListener('input',function(e){ var n=current(); if(!n) return; n.title=e.target.value; touch(); });
+$('#bodyInput').addEventListener('input',function(e){ var n=current(); if(!n) return; n.body=e.target.value; touch(); });
+$('#backBtn').addEventListener('click',closeEditor);
+$('#pinBtn').addEventListener('click',function(){
+  var n=current(); if(!n) return;
+  n.pinned=!n.pinned; n.updatedAt=Date.now(); persist();
+  var pin=$('#pinBtn');
+  pin.classList.toggle('on',n.pinned);
+  pin.setAttribute('aria-pressed',n.pinned?'true':'false');
+  pin.textContent=n.pinned?'📌':'📍';
+  toast(n.pinned?'Pinned to top':'Unpinned');
+});
+$('#trashNoteBtn').addEventListener('click',function(){
+  var n=current(); if(!n) return;
+  var id=n.id;
+  n.deletedAt=Date.now(); n.updatedAt=Date.now();
+  flush(); showView('listView'); render();
+  toast('Moved to trash','Undo',function(){
+    var nn=state.notes.filter(function(x){return x.id===id;})[0];
+    if(nn){ nn.deletedAt=null; nn.updatedAt=Date.now(); flush(); render(); }
+  });
+});
+$('#tagForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  var n=current(); if(!n) return;
+  var raw=$('#tagInput').value;
+  var parts=raw.split(',').map(function(s){return s.trim().slice(0,24);}).filter(Boolean);
+  parts.forEach(function(p){
+    if(!n.tags.some(function(t){return t.toLowerCase()===p.toLowerCase();})) n.tags.push(p);
+  });
+  if(parts.length){ n.updatedAt=Date.now(); persist(); renderEditorTags(); }
+  $('#tagInput').value='';
+  $('#tagInput').blur();
+});
+
+/* trash */
+function renderTrash(){
+  var listEl=$('#trashList'); listEl.textContent='';
+  var items=deletedNotes();
+  $('#trashEmpty').hidden=items.length>0;
+  items.forEach(function(n){
+    var li=document.createElement('li'); li.className='trash-item';
+    var g=document.createElement('div'); g.className='grow';
+    var t=document.createElement('div'); t.className='note-title'; t.textContent=noteTitle(n);
+    var m=document.createElement('div'); m.className='note-meta';
+    var d=document.createElement('span'); d.textContent='Deleted '+fmtDate(n.deletedAt);
+    m.appendChild(d); g.appendChild(t); g.appendChild(m);
+    var r=document.createElement('button'); r.className='small-btn'; r.textContent='Restore';
+    r.addEventListener('click',function(){
+      n.deletedAt=null; n.updatedAt=Date.now(); flush(); renderTrash(); render();
+      toast('Restored');
+    });
+    var del=document.createElement('button'); del.className='small-btn danger'; del.textContent='Delete';
+    del.style.color='var(--danger)';
+    del.addEventListener('click',function(){
+      if(!window.confirm('Delete this note for good?')) return;
+      state.notes=state.notes.filter(function(x){return x.id!==n.id;});
+      flush(); renderTrash(); render(); toast('Deleted for good');
+    });
+    li.appendChild(g); li.appendChild(r); li.appendChild(del);
+    listEl.appendChild(li);
+  });
+}
+$('#trashBtn').addEventListener('click',function(){ showView('trashView'); renderTrash(); });
+$('#trashBack').addEventListener('click',function(){ showView('listView'); render(); });
+$('#emptyTrashBtn').addEventListener('click',function(){
+  if(!deletedNotes().length){ toast('Trash is already empty'); return; }
+  if(!window.confirm('Delete everything in the trash for good?')) return;
+  state.notes=state.notes.filter(function(n){return !n.deletedAt;});
+  flush(); renderTrash(); render(); toast('Trash emptied');
+});
+
+/* new note */
+$('#newBtn').addEventListener('click',function(){
+  var n=normalizeNote({id:uid(),title:'',body:'',tags:[],createdAt:Date.now(),updatedAt:Date.now()});
+  state.notes.push(n); flush();
+  openEditor(n.id);
+  setTimeout(function(){ $('#titleInput').focus(); },60);
+});
+$('#search').addEventListener('input',function(e){ state.query=e.target.value; renderList(); });
+
+/* theme button */
+$('#themeBtn').addEventListener('click',function(){
+  state.theme = state.theme==='auto' ? 'light' : (state.theme==='light' ? 'dark' : 'auto');
+  applyTheme(); flush();
+  toast('Theme: '+(state.theme==='auto'?'follow system':state.theme));
+});
+
+/* sheet */
+function openSheet(){ $('#sheet').hidden=false; }
+function closeSheet(){ $('#sheet').hidden=true; }
+$('#menuBtn').addEventListener('click',openSheet);
+$('#closeSheet').addEventListener('click',closeSheet);
+$('#sheet').addEventListener('click',function(e){ if(e.target.id==='sheet') closeSheet(); });
+
+/* export / import */
+function pad(n){ return n<10?'0'+n:''+n; }
+function exportBackup(){
+  closeSheet();
+  var d=new Date();
+  var name='notes-backup-'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'.json';
+  var payload={app:'notes',version:1,exportedAt:d.toISOString(),notes:state.notes};
+  try{
+    var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url; a.download=name; a.rel='noopener';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); },4000);
+    toast('Backup file saved');
+  }catch(e){ toast('Could not create the backup file'); }
+}
+function importBackup(file){
+  var reader=new FileReader();
+  reader.onload=function(){
+    var added=0,updated=0;
+    try{
+      var data=JSON.parse(String(reader.result));
+      var incoming = Array.isArray(data) ? data : (data&&Array.isArray(data.notes) ? data.notes : null);
+      if(!incoming) throw new Error('no notes array');
+      incoming.forEach(function(raw){
+        var n=normalizeNote(raw);
+        var existing=state.notes.filter(function(x){return x.id===n.id;})[0];
+        if(existing){
+          if(n.updatedAt>=existing.updatedAt){ state.notes[state.notes.indexOf(existing)]=n; updated++; }
+        } else { state.notes.push(n); added++; }
+      });
+      flush(); render();
+      toast('Imported '+added+' new, '+updated+' updated');
+    }catch(e){
+      toast('That file is not a Notes backup');
+    }
+  };
+  reader.onerror=function(){ toast('Could not read that file'); };
+  reader.readAsText(file);
+}
+$('#exportBtn').addEventListener('click',exportBackup);
+$('#importBtn').addEventListener('click',function(){ closeSheet(); $('#importInput').click(); });
+$('#importInput').addEventListener('change',function(e){
+  var f=e.target.files&&e.target.files[0];
+  if(f) importBackup(f);
+  e.target.value='';
+});
+
+/* install */
+window.addEventListener('beforeinstallprompt',function(e){
+  e.preventDefault(); deferredInstall=e;
+  var b=$('#installBtn'); if(b) b.hidden=false;
+});
+$('#installBtn').addEventListener('click',function(){
+  closeSheet();
+  if(!deferredInstall){ toast('Use the browser menu, then Add to Home screen'); return; }
+  deferredInstall.prompt();
+  deferredInstall.userChoice.then(function(){ deferredInstall=null; $('#installBtn').hidden=true; });
+});
+window.addEventListener('appinstalled',function(){ deferredInstall=null; });
+
+/* flush pending saves when leaving */
+document.addEventListener('visibilitychange',function(){ if(document.hidden) flush(); });
+window.addEventListener('pagehide',flush);
+
+/* back gesture closes editor */
+window.addEventListener('popstate',function(){
+  if(!$('#editorView').hidden || !$('#trashView').hidden){ showView('listView'); render(); }
+});
+document.addEventListener('click',function(e){
+  var a=e.target.closest('a[href^="#"]'); if(a) e.preventDefault();
+});
+
+/* boot */
+load();
+applyTheme();
+render();
+
+/* service worker */
+if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('./sw.js').catch(function(){});
+  });
+}
+})();
+</script>
+</body>
+</html>
